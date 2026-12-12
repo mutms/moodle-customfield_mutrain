@@ -24,5 +24,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['error_maxvalue'] = 'Il valore deve essere minore o uguale a {$a}';
 $string['pluginname'] = 'Crediti formativi';
 $string['privacy:metadata'] = 'Il campo personalizzato Crediti formativi non memorizza dati personali.';

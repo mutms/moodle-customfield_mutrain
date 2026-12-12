@@ -28,5 +28,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['error_maxvalue'] = 'Der Wert muss kleiner oder gleich {$a} sein';
 $string['pluginname'] = 'Weiterbildungspunkte';
 $string['privacy:metadata'] = 'Das nutzerdefinierte Feld Weiterbildungspunkte speichert keine personenbezogenen Daten.';

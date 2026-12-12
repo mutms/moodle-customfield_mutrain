@@ -168,6 +168,86 @@ final class plugin_test extends \advanced_testcase {
             ['handler' => $handler, 'instance' => $course1]
         );
         $this->assertFalse($form->is_validated());
+
+        // Maximum value.
+        $submitdata['customfield_myfield1'] = '1000';
+        $submitdata['customfield_myfield2'] = '1000.01';
+        core_customfield_test_instance_form::mock_submit($submitdata, []);
+        $form = new core_customfield_test_instance_form(
+            'POST',
+            ['handler' => $handler, 'instance' => $course1]
+        );
+        $this->assertFalse($form->is_validated());
+
+        $submitdata['customfield_myfield1'] = '1000';
+        $submitdata['customfield_myfield2'] = '1000.00';
+        core_customfield_test_instance_form::mock_submit($submitdata, []);
+        $form = new core_customfield_test_instance_form(
+            'POST',
+            ['handler' => $handler, 'instance' => $course1]
+        );
+        $this->assertTrue($form->is_validated());
+        $handler->instance_form_save($form->get_data());
+        $field1 = $DB->get_record('customfield_data', ['fieldid' => $cf1->get('id')]);
+        $this->assertSame('1000.00000', $field1->decvalue);
+        $field2 = $DB->get_record('customfield_data', ['fieldid' => $cf2->get('id')]);
+        $this->assertSame('1000.00000', $field2->decvalue);
+
+        // API usage is validated too.
+        $data = (object)['id' => $course1->id, 'customfield_myfield1' => '1001'];
+        try {
+            $handler->instance_form_save($data);
+            $this->fail('Exception expected');
+        } catch (\moodle_exception $ex) {
+            $this->assertInstanceOf(\invalid_parameter_exception::class, $ex);
+        }
+    }
+
+    /**
+     * Test that invalid values from other sources such as course restore are fixed before saving.
+     */
+    public function test_save(): void {
+        global $DB;
+
+        /** @var \core_customfield_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_customfield');
+
+        $cfcat = $generator->create_category();
+        $course1 = $this->getDataGenerator()->create_course();
+        $cf1 = $generator->create_field(
+            ['categoryid' => $cfcat->get('id'), 'shortname' => 'myfield1', 'type' => 'mutrain']
+        );
+        $data = $generator->add_instance_data($cf1, $course1->id, '10');
+
+        $assertvalue = function (?string $expected) use ($DB, $data): void {
+            $record = $DB->get_record('customfield_data', ['id' => $data->get('id')]);
+            $this->assertSame($expected, $record->decvalue);
+        };
+
+        $data->set('decvalue', '100000');
+        $data->set('value', '100000');
+        $data->save();
+        $assertvalue('1000.00000');
+
+        $data->set('decvalue', '12.345');
+        $data->set('value', '12.345');
+        $data->save();
+        $assertvalue('12.35000');
+
+        $data->set('decvalue', '-10');
+        $data->set('value', '-10');
+        $data->save();
+        $assertvalue(null);
+
+        $data->set('decvalue', 'abc');
+        $data->set('value', 'abc');
+        $data->save();
+        $assertvalue(null);
+
+        $data->set('decvalue', null);
+        $data->set('value', '');
+        $data->save();
+        $assertvalue(null);
     }
 
     /**

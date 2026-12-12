@@ -28,5 +28,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['error_maxvalue'] = 'O valor deve ser menor ou igual a {$a}';
 $string['pluginname'] = 'Créditos de formação';
 $string['privacy:metadata'] = 'O campo personalizado Créditos de formação não armazena quaisquer dados pessoais.';

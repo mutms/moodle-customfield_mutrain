@@ -30,6 +30,9 @@ use tool_mutrain\local\framework;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class data_controller extends \core_customfield\data_controller {
+    /** @var int maximum credits value, prevents overflows when calculating total credits */
+    public const MAX_VALUE = 1000;
+
     /**
      * Return the name of the field where the information is stored
      * @return string
@@ -85,6 +88,8 @@ class data_controller extends \core_customfield\data_controller {
             $value = str_replace(',', '.', $data[$elementname]);
             if (!is_numeric($value) || $value < 0) {
                 $errors[$elementname] = get_string('error');
+            } else if (format_float($value, 2, false, false) > self::MAX_VALUE) {
+                $errors[$elementname] = get_string('error_maxvalue', 'customfield_mutrain', self::MAX_VALUE);
             }
         }
 
@@ -152,11 +157,35 @@ class data_controller extends \core_customfield\data_controller {
                 throw new \invalid_parameter_exception('if provided training credits must be a positive number');
             }
             $value = format_float($value, 2, false, false);
+            if ($value > self::MAX_VALUE) {
+                throw new \invalid_parameter_exception('training credits must not exceed ' . self::MAX_VALUE);
+            }
         }
 
         $this->data->set($this->datafield(), $value);
         $this->data->set('value', (string)$value);
         $this->save();
+    }
+
+    /**
+     * Saves the data, invalid values from other sources such as course restore are fixed.
+     */
+    public function save() {
+        $value = $this->get($this->datafield());
+        if ($value !== null && $value !== '') {
+            $value = str_replace(',', '.', (string)$value);
+            if (!is_numeric($value) || $value <= 0) {
+                $value = null;
+            } else {
+                $value = format_float($value, 2, false, false);
+                if ($value > self::MAX_VALUE) {
+                    $value = format_float(self::MAX_VALUE, 2, false, false);
+                }
+            }
+            $this->data->set($this->datafield(), $value);
+            $this->data->set('value', (string)$value);
+        }
+        parent::save();
     }
 
     /**

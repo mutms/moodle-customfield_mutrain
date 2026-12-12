@@ -26,5 +26,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+$string['error_maxvalue'] = 'Value must be less than or equal to {$a}';
 $string['pluginname'] = 'Training credits';
 $string['privacy:metadata'] = 'Training credits custom field does not store any personal data.';
