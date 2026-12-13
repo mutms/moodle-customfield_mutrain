@@ -62,8 +62,12 @@ class field_controller extends \core_customfield\field_controller {
         $fieldid = $this->get('id');
 
         if (class_exists(framework::class)) {
+            $frameworkids = $DB->get_fieldset_select('tool_mutrain_field', 'frameworkid', 'fieldid = ?', [$fieldid]);
             $DB->delete_records('tool_mutrain_completion', ['fieldid' => $fieldid]);
             $DB->delete_records('tool_mutrain_field', ['fieldid' => $fieldid]);
+            foreach ($frameworkids as $frameworkid) {
+                framework::request_credits_sync((int)$frameworkid);
+            }
         }
 
         return parent::delete();
